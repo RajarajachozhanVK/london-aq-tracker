@@ -1,0 +1,118 @@
+<%- include('partials/header') %>
+
+<section class="detail-section">
+  <% if (!site) { %>
+    <h1>Site Not Found</h1>
+    <p>We couldn't load data for that site. <a href="/search">Try searching again</a>.</p>
+  <% } else { %>
+    <a href="/search?group=<%= encodeURIComponent(groupName) %>" class="back-link">&larr; Back to results</a>
+
+    <h1><%= site.siteName %></h1>
+
+    <dl class="site-meta">
+      <dt>Site Code</dt>
+      <dd><%= site.siteCode %></dd>
+      <dt>Type</dt>
+      <dd><%= site.siteType %></dd>
+      <dt>Borough</dt>
+      <dd><%= site.groupName %></dd>
+      <dt>Data Owner</dt>
+      <dd><%= site.dataOwner %></dd>
+      <dt>Data Manager</dt>
+      <dd><%= site.dataManager %></dd>
+    </dl>
+
+    <div class="track-action">
+      <% if (tracked) { %>
+        <form action="/sites/<%= site.siteCode %>/untrack" method="POST">
+          <input type="hidden" name="groupName" value="<%= groupName %>">
+          <button type="submit" class="btn btn-danger">Stop tracking this site</button>
+        </form>
+      <% } else { %>
+        <form action="/sites/<%= site.siteCode %>/track" method="POST">
+          <input type="hidden" name="siteName" value="<%= site.siteName %>">
+          <input type="hidden" name="groupName" value="<%= groupName %>">
+          <input type="hidden" name="siteType" value="<%= site.siteType %>">
+          <input type="hidden" name="dataOwner" value="<%= site.dataOwner %>">
+          <input type="hidden" name="dataManager" value="<%= site.dataManager %>">
+          <button type="submit" class="btn">Track this site</button>
+        </form>
+      <% } %>
+    </div>
+
+    <% if (objectives.length > 0) { %>
+      <h2>Pollution Species &amp; Objectives</h2>
+      <div class="results-table-wrap">
+        <table class="results-table">
+          <thead>
+            <tr>
+              <th scope="col">Species</th>
+              <th scope="col">Code</th>
+              <th scope="col">Objective</th>
+              <th scope="col">Year</th>
+              <th scope="col">Value</th>
+              <th scope="col">Achieved</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% objectives.forEach(function(obj) { %>
+              <tr>
+                <td><%= obj['@SpeciesDescription'] || obj['@SpeciesCode'] || 'N/A' %></td>
+                <td><%= obj['@SpeciesCode'] || 'N/A' %></td>
+                <td><%= obj['@ObjectiveName'] || 'N/A' %></td>
+                <td><%= obj['@Year'] || 'N/A' %></td>
+                <td><%= obj['@Value'] || 'N/A' %></td>
+                <td>
+                  <% if (obj['@Achieved'] === 'YES') { %>
+                    <span class="badge tracked">Yes</span>
+                  <% } else { %>
+                    <span style="color: var(--rose); font-weight: 600; font-size: 0.8rem;">No</span>
+                  <% } %>
+                </td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Species Breakdown</h2>
+      <div class="chart-container">
+        <canvas id="speciesChart" aria-label="Bar chart showing pollution species measured at this site" role="img"></canvas>
+      </div>
+
+      <script>
+        (function() {
+          var rawData = <%- JSON.stringify(objectives) %>;
+          var counts = {};
+          for (var i = 0; i < rawData.length; i++) {
+            var code = rawData[i]['@SpeciesCode'] || 'Unknown';
+            counts[code] = (counts[code] || 0) + 1;
+          }
+          var labels = Object.keys(counts);
+          var values = Object.values(counts);
+          var palette = ['#8b5cf6', '#22d3ee', '#22c55e', '#f97316', '#fb7185', '#fbbf24', '#6366f1', '#a78bfa'];
+
+          new Chart(document.getElementById('speciesChart'), {
+            type: 'bar',
+            data: {
+              labels: labels,
+              datasets: [{ label: 'Objectives', data: values, backgroundColor: palette.slice(0, labels.length), borderRadius: 8 }]
+            },
+            options: {
+              responsive: true,
+              plugins: { legend: { display: false }, title: { display: true, text: 'Monitoring objectives per pollutant', color: '#94a3b8' } },
+              scales: {
+                y: { beginAtZero: true, ticks: { stepSize: 1, color: '#64748b' }, grid: { color: 'rgba(255,255,255,0.04)' } },
+                x: { ticks: { color: '#64748b' }, grid: { display: false } }
+              }
+            }
+          });
+        })();
+      </script>
+    <% } else { %>
+      <p>No pollution data available for this site.</p>
+    <% } %>
+  <% } %>
+</section>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="London Air Quality Tracker — Sign in or create an account">
+  <title>Welcome | AQ Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #080b16;
+      overflow: hidden;
+    }
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(-45deg, #080b16, #0f1a2e, #1a0b2e, #0b1e28, #0d0b2e);
+      background-size: 400% 400%;
+      animation: bgShift 18s ease infinite;
+      z-index: -2;
+    }
+    body::after {
+      content: '';
+      position: fixed;
+      top: -50%; left: -50%; width: 200%; height: 200%;
+      background:
+        radial-gradient(circle at 30% 40%, rgba(124, 58, 237, 0.1) 0%, transparent 50%),
+        radial-gradient(circle at 70% 60%, rgba(6, 182, 212, 0.08) 0%, transparent 50%);
+      z-index: -1;
+    }
+    @keyframes bgShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    .auth-container {
+      width: 850px;
+      min-height: 520px;
+      display: flex;
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5);
+      position: relative;
+    }
+    .form-panel {
+      width: 50%;
+      padding: 2.5rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      background: rgba(12, 15, 28, 0.85);
+      backdrop-filter: blur(20px);
+      transition: all 0.6s cubic-bezier(0.68, -0.15, 0.27, 1.15);
+    }
+    .form-panel h2 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: #fff;
+      margin-bottom: 0.3rem;
+    }
+    .form-panel .subtitle {
+      color: #64748b;
+      font-size: 0.88rem;
+      margin-bottom: 1.8rem;
+    }
+    .form-group { margin-bottom: 1rem; }
+    .form-group label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #94a3b8;
+      margin-bottom: 0.35rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .form-group input {
+      width: 100%;
+      padding: 0.7rem 1rem;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      color: #f1f5f9;
+      font-size: 0.95rem;
+      font-family: 'Inter', sans-serif;
+      transition: all 0.3s ease;
+    }
+    .form-group input:focus {
+      outline: none;
+      border-color: #7c3aed;
+      box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.2), 0 0 24px rgba(124, 58, 237, 0.08);
+    }
+    .form-group input::placeholder { color: #475569; }
+    .submit-btn {
+      width: 100%;
+      padding: 0.75rem;
+      margin-top: 0.5rem;
+      border: none;
+      border-radius: 10px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      background: linear-gradient(135deg, #7c3aed, #6366f1);
+    }
+    .submit-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(124, 58, 237, 0.35);
+    }
+    .error-msg {
+      background: rgba(239, 68, 68, 0.1);
+      color: #f87171;
+      padding: 0.6rem 0.8rem;
+      border-radius: 8px;
+      margin-bottom: 1rem;
+      font-size: 0.85rem;
+      border: 1px solid rgba(239, 68, 68, 0.15);
+    }
+    .overlay-panel {
+      width: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 2.5rem;
+      background: linear-gradient(135deg, #7c3aed, #4f46e5, #06b6d4);
+      background-size: 200% 200%;
+      animation: bgShift 12s ease infinite;
+      transition: all 0.6s cubic-bezier(0.68, -0.15, 0.27, 1.15);
+      position: relative;
+      overflow: hidden;
+    }
+    .overlay-panel::before {
+      content: '';
+      position: absolute;
+      top: -50%; left: -50%; width: 200%; height: 200%;
+      background: radial-gradient(circle at center, rgba(255,255,255,0.06) 0%, transparent 60%);
+    }
+    .overlay-panel h2 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 2rem;
+      font-weight: 800;
+      color: #fff;
+      margin-bottom: 0.6rem;
+      position: relative;
+    }
+    .overlay-panel p {
+      color: rgba(255, 255, 255, 0.8);
+      font-size: 0.92rem;
+      margin-bottom: 1.5rem;
+      line-height: 1.6;
+      max-width: 280px;
+      position: relative;
+    }
+    .switch-btn {
+      padding: 0.6rem 2rem;
+      border: 2px solid rgba(255, 255, 255, 0.5);
+      border-radius: 50px;
+      background: transparent;
+      color: #fff;
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      position: relative;
+    }
+    .switch-btn:hover {
+      background: rgba(255, 255, 255, 0.15);
+      border-color: #fff;
+    }
+    .auth-container.signup-mode .form-panel { transform: translateX(100%); }
+    .auth-container.signup-mode .overlay-panel { transform: translateX(-100%); }
+    .login-form, .register-form { display: none; }
+    .auth-container:not(.signup-mode) .login-form { display: flex; flex-direction: column; justify-content: center; }
+    .auth-container.signup-mode .register-form { display: flex; flex-direction: column; justify-content: center; }
+    .overlay-login, .overlay-register { display: none; }
+    .auth-container:not(.signup-mode) .overlay-register { display: block; }
+    .auth-container.signup-mode .overlay-login { display: block; }
+    @media (max-width: 768px) {
+      .auth-container { width: 92%; flex-direction: column; min-height: auto; }
+      .form-panel, .overlay-panel { width: 100%; }
+      .overlay-panel { padding: 1.5rem; order: -1; }
+      .overlay-panel h2 { font-size: 1.4rem; }
+      .overlay-panel p { font-size: 0.85rem; margin-bottom: 1rem; }
+      .auth-container.signup-mode .form-panel { transform: none; }
+      .auth-container.signup-mode .overlay-panel { transform: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="auth-container" id="authContainer">
+    <div class="form-panel">
+      <div class="login-form">
+        <h2>Welcome back</h2>
+        <p class="subtitle">Sign in to your account</p>
+        <% if (error && mode !== 'register') { %>
+          <p class="error-msg"><%= error %></p>
+        <% } %>
+        <form action="/auth/login" method="POST">
+          <div class="form-group">
+            <label for="login-user">Username</label>
+            <input type="text" id="login-user" name="username" placeholder="Enter your username" required autocomplete="username">
+          </div>
+          <div class="form-group">
+            <label for="login-pass">Password</label>
+            <input type="password" id="login-pass" name="password" placeholder="Enter your password" required autocomplete="current-password">
+          </div>
+          <button type="submit" class="submit-btn">Sign In</button>
+        </form>
+      </div>
+      <div class="register-form">
+        <h2>Create account</h2>
+        <p class="subtitle">Start monitoring air quality today</p>
+        <% if (error && mode === 'register') { %>
+          <p class="error-msg"><%= error %></p>
+        <% } %>
+        <form action="/auth/register" method="POST">
+          <div class="form-group">
+            <label for="reg-user">Username</label>
+            <input type="text" id="reg-user" name="username" placeholder="Pick a username" required minlength="3" autocomplete="username">
+          </div>
+          <div class="form-group">
+            <label for="reg-email">Email</label>
+            <input type="email" id="reg-email" name="email" placeholder="you@example.com" required autocomplete="email">
+          </div>
+          <div class="form-group">
+            <label for="reg-pass">Password</label>
+            <input type="password" id="reg-pass" name="password" placeholder="6 or more characters" required minlength="6" autocomplete="new-password">
+          </div>
+          <button type="submit" class="submit-btn">Create Account</button>
+        </form>
+      </div>
+    </div>
+    <div class="overlay-panel">
+      <div class="overlay-register">
+        <h2>New here?</h2>
+        <p>Create an account and start tracking air quality across London boroughs.</p>
+        <button class="switch-btn" onclick="document.getElementById('authContainer').classList.add('signup-mode')">Sign Up</button>
+      </div>
+      <div class="overlay-login">
+        <h2>Already a member?</h2>
+        <p>Sign in to access your tracked monitoring sites and dashboard.</p>
+        <button class="switch-btn" onclick="document.getElementById('authContainer').classList.remove('signup-mode')">Sign In</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    <% if (mode === 'register') { %>
+      document.getElementById('authContainer').classList.add('signup-mode');
+    <% } %>
+  </script>
+</body>
+</html>

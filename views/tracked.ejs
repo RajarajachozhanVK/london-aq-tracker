@@ -1,0 +1,80 @@
+<%- include('partials/header') %>
+
+<section class="tracked-section">
+  <h1>Your Tracked Sites</h1>
+
+  <% if (sites.length === 0 && !filters.owner && !filters.type && !filters.manager) { %>
+    <p>Nothing here yet. <a href="/search">Search for monitoring sites</a> and start tracking.</p>
+  <% } else { %>
+
+    <form action="/tracked" method="GET" class="filter-form">
+      <div class="filter-row">
+        <div class="form-group">
+          <label for="owner">Data Owner</label>
+          <select id="owner" name="owner">
+            <option value="">All</option>
+            <% filterOptions.owners.forEach(function(o) { %>
+              <option value="<%= o %>" <%= filters.owner === o ? 'selected' : '' %>><%= o %></option>
+            <% }); %>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="type">Site Type</label>
+          <select id="type" name="type">
+            <option value="">All</option>
+            <% filterOptions.types.forEach(function(t) { %>
+              <option value="<%= t %>" <%= filters.type === t ? 'selected' : '' %>><%= t %></option>
+            <% }); %>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="manager">Data Manager</label>
+          <select id="manager" name="manager">
+            <option value="">All</option>
+            <% filterOptions.managers.forEach(function(m) { %>
+              <option value="<%= m %>" <%= filters.manager === m ? 'selected' : '' %>><%= m %></option>
+            <% }); %>
+          </select>
+        </div>
+        <button type="submit" class="btn">Apply</button>
+      </div>
+    </form>
+
+    <% if (sites.length === 0) { %>
+      <p>No sites match those filters. <a href="/tracked">Clear all filters</a></p>
+    <% } else { %>
+      <p>Showing <%= sites.length %> site<%= sites.length === 1 ? '' : 's' %>.</p>
+      <div class="results-table-wrap">
+        <table class="results-table">
+          <thead>
+            <tr>
+              <th scope="col">Site Name</th>
+              <th scope="col">Borough</th>
+              <th scope="col">Type</th>
+              <th scope="col">Data Owner</th>
+              <th scope="col">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% sites.forEach(function(site) { %>
+              <tr>
+                <td><a href="/sites/<%= site.site_code %>?group=<%= encodeURIComponent(site.group_name) %>"><%= site.site_name %></a></td>
+                <td><%= site.group_name %></td>
+                <td><%= site.site_type %></td>
+                <td><%= site.data_owner %></td>
+                <td>
+                  <form action="/tracked/remove" method="POST" class="inline-form">
+                    <input type="hidden" name="siteCode" value="<%= site.site_code %>">
+                    <button type="submit" class="btn btn-danger btn-small">Remove</button>
+                  </form>
+                </td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  <% } %>
+</section>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,243 @@
+<%- include('partials/header') %>
+
+<% if (user) { %>
+  <section class="dashboard">
+    <div class="dash-topbar">
+      <div class="dash-welcome">
+        <span class="dash-wave">👋</span>
+        <div>
+          <h1 class="dash-title">Air Control Centre</h1>
+          <p class="dash-user"><%= user.username %></p>
+        </div>
+      </div>
+      <div class="dash-clock-widget" id="clockWidget">
+        <div class="clock-row">
+          <div class="clock-digit" id="clockH">00</div>
+          <div class="clock-sep">:</div>
+          <div class="clock-digit" id="clockM">00</div>
+          <div class="clock-sep">:</div>
+          <div class="clock-digit" id="clockS">00</div>
+        </div>
+        <div class="clock-date" id="clockDate">—</div>
+      </div>
+    </div>
+    <script>
+      (function(){
+        function pad(n){return String(n).padStart(2,'0');}
+        function tick(){
+          var now=new Date();
+          document.getElementById('clockH').textContent=pad(now.getHours());
+          document.getElementById('clockM').textContent=pad(now.getMinutes());
+          document.getElementById('clockS').textContent=pad(now.getSeconds());
+          var days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+          var months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+          document.getElementById('clockDate').textContent=days[now.getDay()]+', '+now.getDate()+' '+months[now.getMonth()]+' '+now.getFullYear();
+        }
+        tick();setInterval(tick,1000);
+      })();
+    </script>
+
+    <div class="bento-grid">
+      <% if (dashboardSites.length > 0) { %>
+        <div class="widget widget-wide">
+          <div class="widget-header">
+            <span class="widget-label">Tracked Sites</span>
+            <div class="widget-header-right">
+              <span class="widget-count"><%= dashboardSites.length %></span>
+              <a href="/tracked" class="widget-link">View all &rarr;</a>
+            </div>
+          </div>
+          <div class="tracked-grid">
+            <% dashboardSites.slice(0, 6).forEach(function(site) { %>
+              <a href="/sites/<%= site.site_code %>?group=<%= encodeURIComponent(site.group_name) %>" class="tracked-card">
+                <div class="tc-header">
+                  <div class="tc-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                  </div>
+                  <span class="tc-type"><%= site.site_type %></span>
+                </div>
+                <h3 class="tc-name"><%= site.site_name %></h3>
+                <p class="tc-borough"><%= site.group_name %></p>
+                <% if (site.objectives && site.objectives.length > 0) { %>
+                  <div class="tc-tags">
+                    <% var seen = {}; site.objectives.forEach(function(obj) { var code = obj['@SpeciesCode']; if (!seen[code]) { seen[code] = true; %>
+                      <span class="species-tag"><%= code %></span>
+                    <% } }); %>
+                  </div>
+                  <div class="tc-stats">
+                    <div class="tc-stat">
+                      <span class="tc-stat-val"><%= site.objectives.length %></span>
+                      <span class="tc-stat-key">Records</span>
+                    </div>
+                    <div class="tc-stat">
+                      <% var us = {}; site.objectives.forEach(function(o){us[o['@SpeciesCode']]=true;}); %>
+                      <span class="tc-stat-val"><%= Object.keys(us).length %></span>
+                      <span class="tc-stat-key">Pollutants</span>
+                    </div>
+                    <div class="tc-stat">
+                      <% var ly = 0; site.objectives.forEach(function(o){var y=parseInt(o['@Year']);if(y>ly)ly=y;}); %>
+                      <span class="tc-stat-val"><%= ly || '—' %></span>
+                      <span class="tc-stat-key">Latest</span>
+                    </div>
+                  </div>
+                <% } %>
+              </a>
+            <% }); %>
+          </div>
+        </div>
+
+        <div class="widget widget-md">
+          <div class="widget-header">
+            <span class="widget-label">Pollutant Distribution</span>
+          </div>
+          <canvas id="trackedSpeciesChart" role="img"></canvas>
+          <script>
+            (function(){
+              var obj=[];
+              <% dashboardSites.forEach(function(site){if(site.objectives){site.objectives.forEach(function(o){ %>
+                obj.push('<%= o["@SpeciesCode"]||"?" %>');
+              <% });}}); %>
+              var c={};obj.forEach(function(s){c[s]=(c[s]||0)+1;});
+              var pal=['#8b5cf6','#22d3ee','#22c55e','#f97316','#fb7185','#fbbf24','#6366f1','#a78bfa'];
+              new Chart(document.getElementById('trackedSpeciesChart'),{
+                type:'bar',data:{labels:Object.keys(c),datasets:[{data:Object.values(c),backgroundColor:pal,borderRadius:8,barThickness:28}]},
+                options:{responsive:true,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#64748b'}},y:{grid:{display:false},ticks:{color:'#c7d2fe',font:{size:12,weight:'600'}}}}}
+              });
+            })();
+          </script>
+        </div>
+        <div class="widget widget-sm">
+          <div class="widget-header">
+            <span class="widget-label">Site Types</span>
+          </div>
+          <canvas id="trackedTypeChart" role="img"></canvas>
+          <script>
+            (function(){
+              var t={};
+              <% dashboardSites.forEach(function(s){ %>t['<%= s.site_type||"Other" %>']=(t['<%= s.site_type||"Other" %>']||0)+1;<% }); %>
+              new Chart(document.getElementById('trackedTypeChart'),{
+                type:'doughnut',data:{labels:Object.keys(t),datasets:[{data:Object.values(t),backgroundColor:['#8b5cf6','#22d3ee','#22c55e','#f97316','#fb7185'],borderWidth:0}]},
+                options:{responsive:true,cutout:'60%',plugins:{legend:{position:'bottom',labels:{color:'#94a3b8',padding:14,font:{size:11}}}}}
+              });
+            })();
+          </script>
+        </div>
+      <% } else { %>
+        <div class="widget widget-wide">
+          <div class="widget-header"><span class="widget-label">Get Started</span></div>
+          <div class="empty-widget">
+            <p>Search London boroughs to find and track air quality sensors.</p>
+            <a href="/search" class="btn">Search Sites</a>
+          </div>
+        </div>
+      <% } %>
+
+      <% if (liveSites && liveSites.length > 0) { %>
+        <% var top = liveSites[0]; var tc = top.index<=3?'#22c55e':top.index<=6?'#eab308':top.index<=9?'#f97316':'#ef4444'; %>
+        <div class="widget widget-lg">
+          <div class="widget-header">
+            <span class="widget-label">Live Index</span>
+            <span class="live-pulse">LIVE</span>
+          </div>
+          <div class="aq-hero">
+            <div class="aq-ring" style="--ring-color: <%= tc %>">
+              <span class="aq-ring-num"><%= top.index %></span>
+            </div>
+            <div class="aq-hero-info">
+              <span class="aq-hero-band" style="color:<%= tc %>"><%= top.band %></span>
+              <span class="aq-hero-site"><%= top.siteName %></span>
+              <span class="aq-hero-sp"><%= top.species %></span>
+            </div>
+          </div>
+          <div class="aq-bar-wrap">
+            <div class="aq-bar"><div class="aq-bar-fill" style="width:<%= Math.min(top.index*10,100) %>%;background:<%= tc %>"></div></div>
+            <div class="aq-bar-labels"><span>1 Low</span><span>4 Mod</span><span>7 High</span><span>10 V.High</span></div>
+          </div>
+        </div>
+
+        <div class="widget widget-md">
+          <div class="widget-header">
+            <span class="widget-label">London Readings</span>
+            <span class="widget-sub"><%= liveSites.length %> sites</span>
+          </div>
+          <div class="readings-list">
+            <% liveSites.slice(0,8).forEach(function(s){ var c=s.index<=3?'#22c55e':s.index<=6?'#eab308':s.index<=9?'#f97316':'#ef4444'; %>
+              <div class="reading-row">
+                <div class="reading-dot" style="background:<%= c %>"></div>
+                <span class="reading-name"><%= s.siteName.replace(/^.*?-\s*/,'') %></span>
+                <span class="reading-species"><%= s.species %></span>
+                <span class="reading-value" style="color:<%= c %>"><%= s.index %></span>
+              </div>
+            <% }); %>
+          </div>
+        </div>
+
+        <div class="widget widget-wide">
+          <div class="widget-header">
+            <span class="widget-label">Monitoring Map</span>
+            <span class="widget-sub"><%= liveSites.length %> active</span>
+          </div>
+          <div id="liveMap" style="height:360px;border-radius:12px;"></div>
+          <script>
+            (function(){
+              var map=L.map('liveMap').setView([51.505,-0.09],11);
+              var dk=document.documentElement.getAttribute('data-theme')!=='light';
+              L.tileLayer(dk?'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png':'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{attribution:'&copy; OSM &copy; CARTO',maxZoom:18}).addTo(map);
+              var sites=<%- JSON.stringify(liveSites) %>;
+              sites.forEach(function(s){
+                if(s.latitude&&s.longitude){
+                  var c=s.index<=3?'#22c55e':s.index<=6?'#eab308':s.index<=9?'#f97316':'#ef4444';
+                  L.marker([parseFloat(s.latitude),parseFloat(s.longitude)],{icon:L.divIcon({className:'map-marker',html:'<div style="background:'+c+';width:12px;height:12px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 10px '+c+'"></div>',iconSize:[12,12]})}).addTo(map).bindPopup('<strong>'+s.siteName+'</strong><br>'+s.species+': '+s.band+' ('+s.index+')');
+                }
+              });
+            })();
+          </script>
+        </div>
+
+        <div class="widget widget-md">
+          <div class="widget-header"><span class="widget-label">Index Comparison</span></div>
+          <canvas id="indexChart" role="img"></canvas>
+          <script>
+            (function(){
+              var s=<%- JSON.stringify(liveSites.slice(0,10)) %>;
+              new Chart(document.getElementById('indexChart'),{type:'bar',data:{labels:s.map(function(x){return x.siteName.replace(/^.*?-\s*/,'').substring(0,14);}),datasets:[{data:s.map(function(x){return x.index;}),backgroundColor:s.map(function(x){return x.index<=3?'#22c55e':x.index<=6?'#eab308':x.index<=9?'#f97316':'#ef4444';}),borderRadius:8,barThickness:22}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,max:10,grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#64748b'}},x:{grid:{display:false},ticks:{color:'#64748b',font:{size:10}}}}}});
+            })();
+          </script>
+        </div>
+        <div class="widget widget-sm">
+          <div class="widget-header"><span class="widget-label">Quality Bands</span></div>
+          <canvas id="bandChart" role="img"></canvas>
+          <script>
+            (function(){
+              var a=<%- JSON.stringify(liveSites) %>;var b={Low:0,Moderate:0,High:0,'Very High':0};
+              a.forEach(function(s){if(s.index<=3)b.Low++;else if(s.index<=6)b.Moderate++;else if(s.index<=9)b.High++;else b['Very High']++;});
+              new Chart(document.getElementById('bandChart'),{type:'doughnut',data:{labels:Object.keys(b),datasets:[{data:Object.values(b),backgroundColor:['#22c55e','#eab308','#f97316','#ef4444'],borderWidth:0}]},options:{responsive:true,cutout:'65%',plugins:{legend:{position:'bottom',labels:{color:'#94a3b8',padding:12,font:{size:11}}}}}});
+            })();
+          </script>
+        </div>
+      <% } %>
+    </div>
+  </section>
+
+<% } else { %>
+  <section class="hero">
+    <h1>London Air Quality Tracker</h1>
+    <p>Monitor pollution across London boroughs with live data, interactive maps, and detailed sensor analytics.</p>
+    <a href="/auth/login" class="btn">Get Started</a>
+  </section>
+  <% if (liveSites && liveSites.length > 0) { %>
+    <section style="max-width:1200px;margin:0 auto 3rem;padding:0 1.5rem;">
+      <h2 class="section-title" style="text-align:center;">Live London Air Quality</h2>
+      <div class="live-grid">
+        <% liveSites.slice(0,6).forEach(function(s,i){ var color=s.index<=3?'#22c55e':s.index<=6?'#eab308':s.index<=9?'#f97316':'#ef4444'; %>
+          <div class="live-card" style="animation-delay:<%= i*0.06 %>s">
+            <div class="live-index" style="background:<%= color %>"><%= s.index %></div>
+            <div class="live-info"><strong><%= s.siteName %></strong><span><%= s.band %> — <%= s.species %></span></div>
+          </div>
+        <% }); %>
+      </div>
+    </section>
+  <% } %>
+<% } %>
+
+<%- include('partials/footer') %>

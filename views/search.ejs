@@ -1,0 +1,65 @@
+<%- include('partials/header') %>
+
+<section class="search-section">
+  <h1>Find Monitoring Sites</h1>
+  <p>Choose a London borough to see available air quality sensors.</p>
+
+  <form action="/search" method="GET" class="search-form">
+    <div class="form-group">
+      <label for="group">Borough / Local Authority</label>
+      <select id="group" name="group" required>
+        <option value="">-- Pick a borough --</option>
+        <% groups.forEach(function(g) { %>
+          <option value="<%= g['@GroupName'] %>" <%= selectedGroup === g['@GroupName'] ? 'selected' : '' %>><%= g['@Description'] || g['@GroupName'] %></option>
+        <% }); %>
+      </select>
+    </div>
+    <button type="submit" class="btn">Search</button>
+  </form>
+
+  <% if (selectedGroup && sites.length > 0) { %>
+    <h2>Found <%= sites.length %> site<%= sites.length === 1 ? '' : 's' %> in <%= selectedGroup %></h2>
+    <div class="results-table-wrap">
+      <table class="results-table">
+        <thead>
+          <tr>
+            <th scope="col">Site Name</th>
+            <th scope="col">Code</th>
+            <th scope="col">Type</th>
+            <th scope="col">Data Owner</th>
+            <th scope="col">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% sites.forEach(function(site) { %>
+            <tr>
+              <td><a href="/sites/<%= site.siteCode %>?group=<%= encodeURIComponent(selectedGroup) %>"><%= site.siteName %></a></td>
+              <td><%= site.siteCode %></td>
+              <td><%= site.siteType %></td>
+              <td><%= site.dataOwner %></td>
+              <td>
+                <% if (site.tracked) { %>
+                  <span class="badge tracked">Tracked</span>
+                <% } else { %>
+                  <form action="/search/track" method="POST" class="inline-form">
+                    <input type="hidden" name="siteCode" value="<%= site.siteCode %>">
+                    <input type="hidden" name="siteName" value="<%= site.siteName %>">
+                    <input type="hidden" name="groupName" value="<%= selectedGroup %>">
+                    <input type="hidden" name="siteType" value="<%= site.siteType %>">
+                    <input type="hidden" name="dataOwner" value="<%= site.dataOwner %>">
+                    <input type="hidden" name="dataManager" value="<%= site.dataManager %>">
+                    <button type="submit" class="btn btn-small">Track</button>
+                  </form>
+                <% } %>
+              </td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  <% } else if (selectedGroup) { %>
+    <p>No sites found in "<%= selectedGroup %>". Try a different borough.</p>
+  <% } %>
+</section>
+
+<%- include('partials/footer') %>
